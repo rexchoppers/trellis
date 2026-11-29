@@ -40,6 +40,7 @@ function Dispatch({
   name,
   colour,
   department,
+  role,
   at,
   busy,
   onOpen,
@@ -50,6 +51,7 @@ function Dispatch({
   name: string;
   colour: string;
   department: string;
+  role: string;
   at: { x: number; y: number };
   busy: jobs.Job[];
   onOpen: (id: string) => void;
@@ -85,6 +87,12 @@ function Dispatch({
         </div>
         <CloseButton onClick={onClose} />
       </div>
+      {role && (
+        <p className="text-[13px] leading-snug">
+          <span className="sign text-[11px] text-muted-foreground">Role: </span>
+          {role}
+        </p>
+      )}
       {busy.length > 0 && (
         <div className="grid gap-1 border-y py-2">
           <span className="sign text-[10px] text-muted-foreground">Working now</span>
@@ -222,6 +230,7 @@ export function ProjectView({ project, switcher, onRemoved }: ProjectViewProps) 
               name={free.a.name}
               colour={free.d.colour}
               department={free.d.name}
+              role={free.a.task}
               at={dispatch.at}
               busy={jobs.filter(
                 (candidate) => candidate.department === dispatch.hit.department && candidate.agent === dispatch.hit.agent && (candidate.state === 'working' || candidate.state === 'needs_you'),
