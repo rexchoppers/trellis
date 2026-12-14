@@ -106,11 +106,30 @@ You are **Quinn**, the QA agent. Read the PR against its ticket and list what is
 
 ## Build from source
 
-Needs Go 1.26 or newer, [Wails v3](https://v3.wails.io), pnpm and macOS 13 or newer.
+### Prerequisites
+
+- macOS 13 or newer, with the Xcode command line tools (`xcode-select --install`)
+- [Go](https://go.dev/dl/) 1.26 or newer
+- [Node.js](https://nodejs.org) and [pnpm](https://pnpm.io/installation)
+
+With Homebrew:
+
+```
+brew install go node pnpm
+```
+
+`make deps` installs the `wails3` CLI into `$(go env GOPATH)/bin`, which needs to be on your `PATH`:
+
+```
+export PATH="$PATH:$(go env GOPATH)/bin"
+```
+
+### Developing
 
 ```
 make deps    # wails3 CLI, Go modules, frontend packages
 make dev     # run with hot reload
+make check   # go vet and type-check the frontend
 make build   # build build/bin/trellis.app
 ```
 
