@@ -2,6 +2,8 @@ package main
 
 import (
 	"os/exec"
+	"path/filepath"
+	"runtime"
 
 	"github.com/rexchoppers/trellis/internal/setup"
 	"github.com/wailsapp/wails/v3/pkg/application"
@@ -28,5 +30,8 @@ func (a *App) ForgetProject(path string) error {
 }
 
 func (a *App) ShowInFinder(path string) error {
+	if runtime.GOOS == "windows" {
+		return exec.Command("explorer", filepath.Clean(path)).Start()
+	}
 	return exec.Command("open", path).Start()
 }

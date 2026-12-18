@@ -1,0 +1,16 @@
+{
+	"fixed": {
+		"file_version": "0.1.0",
+		"product_version": "0.1.0"
+	},
+	"info": {
+		"0409": {
+			"FileVersion": "0.1.0",
+			"ProductVersion": "0.1.0",
+			"CompanyName": "rexchoppers",
+			"FileDescription": "Welcome to the 47th floor",
+			"LegalCopyright": "MIT, rexchoppers",
+			"ProductName": "Trellis"
+		}
+	}
+}

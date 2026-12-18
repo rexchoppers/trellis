@@ -41,6 +41,8 @@ jobs:
         run: |
           plutil -replace CFBundleShortVersionString -string "${GITHUB_REF_NAME#v}" build/darwin/Info.plist
           plutil -replace CFBundleVersion -string "${GITHUB_REF_NAME#v}" build/darwin/Info.plist
+          version="${GITHUB_REF_NAME#v}" jq '.fixed.file_version = env.version | .fixed.product_version = env.version | .info["0409"].FileVersion = env.version | .info["0409"].ProductVersion = env.version' build/windows/info.json > info.json
+          mv info.json build/windows/info.json
 
       - name: Build
         run: |
@@ -48,6 +50,7 @@ jobs:
           wails3 task darwin:build ARCH=amd64 OUTPUT=build/bin/trellis-amd64
           wails3 tool lipo -input build/bin/trellis-arm64 -input build/bin/trellis-amd64 -output build/bin/trellis
           wails3 task darwin:create:app:bundle
+          wails3 task windows:build ARCH=amd64 OUTPUT=build/bin/Trellis.exe
 
       - name: Vet
         run: go vet ./...
@@ -57,6 +60,7 @@ jobs:
           mkdir dist
           mv build/bin/trellis.app build/bin/Trellis.app
           ditto -c -k --keepParent build/bin/Trellis.app "dist/Trellis-macos-$GITHUB_REF_NAME.zip"
+          (cd build/bin && zip -q "../../dist/Trellis-windows-amd64-$GITHUB_REF_NAME.zip" Trellis.exe)
           cat > dist/README.txt <<'TXT'
           Trellis beta build (unsigned).
 
@@ -64,6 +68,10 @@ jobs:
           2. First time only: right-click Trellis.app and choose Open (it's unsigned).
              If macOS still refuses, run: xattr -cr /Applications/Trellis.app
           3. After that, open it like any app.
+
+          Windows: unzip and run Trellis.exe. It's unsigned, so SmartScreen may warn
+          the first time: choose More info, then Run anyway. Needs the WebView2 runtime,
+          which Windows 10 and 11 already have.
 
           Needs Claude Code (run claude once to log in), git and gh installed.
           TXT

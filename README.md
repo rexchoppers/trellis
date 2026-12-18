@@ -29,8 +29,10 @@ With it you can:
 
 Download the latest build from [Releases](https://github.com/rexchoppers/trellis/releases). Trellis needs [Claude Code](https://docs.anthropic.com/en/docs/claude-code) installed and logged in, plus `git` and `gh`.
 
+There are builds for macOS and for Windows (x64).
+
 > [!NOTE]
-> Trellis isn't signed yet, so macOS will warn you the first time you open it. Right-click the app and choose **Open**, or run `xattr -cr /Applications/Trellis.app`.
+> Trellis isn't signed yet, so macOS will warn you the first time you open it. Right-click the app and choose **Open**, or run `xattr -cr /Applications/Trellis.app`. On Windows, SmartScreen may warn you: choose **More info**, then **Run anyway**.
 
 ## Your first agent
 

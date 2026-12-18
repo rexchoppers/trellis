@@ -19,3 +19,5 @@ frontend/package.json.md5
 frontend/tsconfig.tsbuildinfo
 .task/
 build/darwin/icons.icns
+build/windows/icon.ico
+wails_windows_*.syso
