@@ -28,6 +28,8 @@ type ModelChoice struct {
 	Effort string `yaml:"effort,omitempty" json:"effort"`
 }
 
+const Codex = "codex"
+
 var Efforts = []string{"low", "medium", "high", "xhigh", "max"}
 
 // What Claude Code is set to use, the project's settings over your own, as it reads them itself. Jobs run without
@@ -100,9 +102,11 @@ type Agent struct {
 	// Entries are department/agent.
 	Delegates []string `yaml:"delegates,omitempty" json:"delegates"`
 	// A duration such as 10m, at least 1m: the agent rests between checks and wakes on this timer.
-	Every       string      `yaml:"every,omitempty" json:"every"`
-	Model       string      `yaml:"model,omitempty" json:"model"`
-	Effort      string      `yaml:"effort,omitempty" json:"effort"`
+	Every  string `yaml:"every,omitempty" json:"every"`
+	Model  string `yaml:"model,omitempty" json:"model"`
+	Effort string `yaml:"effort,omitempty" json:"effort"`
+	// Which coding agent runs the jobs: empty for Claude Code, or codex.
+	Engine      string      `yaml:"engine,omitempty" json:"engine"`
 	Permissions Permissions `yaml:"permissions" json:"permissions"`
 	// A file whose body is used as the instructions (e.g. a .claude/agents file); its front matter is ignored.
 	Instructions string    `yaml:"instructions,omitempty" json:"instructions"`

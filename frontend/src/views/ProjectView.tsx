@@ -55,7 +55,8 @@ function Dispatch({
   colour: string;
   department: string;
   role: string;
-  inherited: config.ModelChoice;
+  // Left out for an agent on Codex, whose models are not the ones listed.
+  inherited?: config.ModelChoice;
   at: { x: number; y: number };
   busy: jobs.Job[];
   onOpen: (id: string) => void;
@@ -121,7 +122,7 @@ function Dispatch({
         onChange={(e) => setTopic(e.target.value)}
         className="-mt-1.5 border border-input bg-card px-3 py-2.5 text-sm outline-none focus:border-muted-foreground"
       />
-      <ModelPicker id="dispatch" value={choice} inherited={inherited} onChange={setChoice} />
+      {inherited && <ModelPicker id="dispatch" value={choice} inherited={inherited} onChange={setChoice} />}
       <button type="submit" className="act justify-self-end" disabled={sending}>
         Send to {name} →
       </button>
@@ -237,7 +238,7 @@ export function ProjectView({ project, switcher, defaults, onRemoved }: ProjectV
               colour={free.d.colour}
               department={free.d.name}
               role={free.a.task}
-              inherited={inheritedChoice(free.a, defaults)}
+              inherited={free.a.engine === 'codex' ? undefined : inheritedChoice(free.a, defaults)}
               at={dispatch.at}
               busy={jobs.filter(
                 (candidate) => candidate.department === dispatch.hit.department && candidate.agent === dispatch.hit.agent && (candidate.state === 'working' || candidate.state === 'needs_you'),

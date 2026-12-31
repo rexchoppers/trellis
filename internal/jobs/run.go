@@ -26,6 +26,10 @@ func (m *Manager) Start(root, department, agentKey, task string, choice config.M
 
 // The job's own choice wins, then the agent file, then the project's defaults, yours, and Claude Code's settings.
 func (m *Manager) choice(root string, job Job, agent config.Agent) config.ModelChoice {
+	// The defaults name Claude models, which mean nothing to Codex.
+	if agent.Engine == config.Codex {
+		return config.ModelChoice{Model: cmp.Or(job.Model, agent.Model), Effort: cmp.Or(job.Effort, agent.Effort)}
+	}
 	var defaults config.ModelChoice
 	if m.Defaults != nil {
 		defaults = m.Defaults(root)
@@ -175,12 +179,22 @@ func (m *Manager) run(root string, job Job, d config.Department, agent config.Ag
 	m.Gate.Register(l.token, tools, func(name string, args json.RawMessage) (string, error) {
 		return m.tool(l, name, args)
 	})
-	log, err := os.OpenFile(filepath.Join(Dir(root, job.ID), "claude.jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	// --setting-sources "" also drops the project's CLAUDE.md; adding the job folder as a directory loads it (and its @ imports) without the project's settings or hooks.
+	engine, name, argv, onLine := "Claude Code", "claude", append(args(job, d, agent, l.choice, configPath, dir), "--add-dir", dir), func(line []byte) { m.line(l, line) }
+	if agent.Engine == config.Codex {
+		var skipped []string
+		l.codex = &codexState{effort: l.choice.Effort, items: map[string]codexItem{}, pending: map[string]codexItem{}}
+		engine, name, onLine = "Codex", "codex", func(line []byte) { m.codexLine(l, line) }
+		if argv, skipped = codexArgs(used, m.Gate.URL(l.token)); len(skipped) > 0 {
+			m.note(root, job.ID, fmt.Sprintf("Codex can't be given these MCP servers as they are set up: %s.", strings.Join(skipped, ", ")))
+		}
+	}
+	log, err := os.OpenFile(filepath.Join(Dir(root, job.ID), name+".jsonl"), os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
 		m.Gate.Revoke(l.token)
 		return m.fail(root, job.ID, err.Error())
 	}
-	sess, err := startSession(dir, args(job, d, agent, l.choice, configPath, dir), log, func(line []byte) { m.line(l, line) }, func(err error) {
+	sess, err := startSession(name, dir, argv, log, onLine, func(err error) {
 		_ = log.Close()
 		m.exited(l, err)
 	})
@@ -188,11 +202,18 @@ func (m *Manager) run(root string, job Job, d config.Department, agent config.Ag
 		_ = log.Close()
 		m.Gate.Revoke(l.token)
 		if errors.Is(err, os.ErrNotExist) || strings.Contains(err.Error(), "executable file not found") {
-			return m.fail(root, job.ID, "Claude Code isn't installed or isn't on your PATH. Install it, run claude once to log in, then start the job again.")
+			return m.fail(root, job.ID, fmt.Sprintf("%s isn't installed or isn't on your PATH. Install it, run %s once to log in, then start the job again.", engine, name))
 		}
 		return m.fail(root, job.ID, err.Error())
 	}
 	l.sess = sess
+	if l.codex != nil {
+		sess.deliver = func(text string) error { return m.codexSend(l, text) }
+		if err := m.codexOpen(l, job, d, agent); err != nil {
+			m.stop(l)
+			return m.fail(root, job.ID, err.Error())
+		}
+	}
 	m.mu.Lock()
 	if m.live == nil {
 		m.live = map[string]*live{}
@@ -200,7 +221,8 @@ func (m *Manager) run(root string, job Job, d config.Department, agent config.Ag
 	m.live[job.ID] = l
 	m.mu.Unlock()
 	_, _ = m.update(root, job.ID, func(j *Job) {
-		j.Started, j.State, j.Reason, j.Doing = true, Working, "", "Thinking"
+		// A Codex session only counts as started once Codex has named its thread, which is what a resume asks for.
+		j.Started, j.State, j.Reason, j.Doing = j.Started || l.codex == nil, Working, "", "Thinking"
 	})
 	m.changed(root, job.ID)
 	return l.send(first)

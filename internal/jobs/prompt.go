@@ -10,20 +10,8 @@ import (
 	"github.com/rexchoppers/trellis/internal/gate"
 )
 
-func args(job Job, d config.Department, agent config.Agent, choice config.ModelChoice, mcpConfig, dir string) []string {
-	// Built-in rules go straight to Claude Code; MCP rules by nickname (linear/*) are decided by Trellis's permission tool.
-	var allowed []string
-	for _, tool := range gate.All {
-		if tool.Name != gate.Permission {
-			allowed = append(allowed, "mcp__trellis__"+tool.Name)
-		}
-	}
-	for _, rule := range agent.Permissions.Free {
-		// A tool a step owns must always reach Trellis, so it can check the step.
-		if !strings.Contains(strings.SplitN(rule, "(", 2)[0], "/") && !strings.Contains(rule, "*") && !agent.StepTool(rule) {
-			allowed = append(allowed, rule)
-		}
-	}
+// memory adds the project's AGENTS.md, for an engine that does not read it itself.
+func systemPrompt(job Job, d config.Department, agent config.Agent, dir string, memory bool) string {
 	stopping := "- Stop only when the job is finished or you need something from the human. Never stop or check in just to report progress: a check-in ends your turn and waits on them; report progress with step notes instead. When you do stop, first call check_in with a summary: what you did, what you found, and what you need from them. Never end a turn without it."
 	if agent.Every != "" {
 		stopping = "- End every check by calling rest. Call check_in only when the human must step in."
@@ -96,9 +84,27 @@ End every check with rest and a one-line note of where things stand. Trellis wak
 	if job.Branch != "" {
 		system += fmt.Sprintf("\n- You are working in your own git worktree on branch %s. Commit your work as you go. When the human marks the job done, Trellis pushes the branch and opens a PR; do not push or open one yourself.", job.Branch)
 	}
-	if notes := agentsMD(dir); notes != "" {
+	if notes := agentsMD(dir); memory && notes != "" {
 		system += "\n\nContents of AGENTS.md (project instructions, checked into the codebase):\n\n" + notes
 	}
+	return system
+}
+
+func args(job Job, d config.Department, agent config.Agent, choice config.ModelChoice, mcpConfig, dir string) []string {
+	// Built-in rules go straight to Claude Code; MCP rules by nickname (linear/*) are decided by Trellis's permission tool.
+	var allowed []string
+	for _, tool := range gate.All {
+		if tool.Name != gate.Permission {
+			allowed = append(allowed, "mcp__trellis__"+tool.Name)
+		}
+	}
+	for _, rule := range agent.Permissions.Free {
+		// A tool a step owns must always reach Trellis, so it can check the step.
+		if !strings.Contains(strings.SplitN(rule, "(", 2)[0], "/") && !strings.Contains(rule, "*") && !agent.StepTool(rule) {
+			allowed = append(allowed, rule)
+		}
+	}
+	system := systemPrompt(job, d, agent, dir, true)
 	out := []string{"-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
 		"--permission-prompt-tool", "mcp__trellis__" + gate.Permission,
 		"--strict-mcp-config", "--mcp-config", mcpConfig,

@@ -48,7 +48,7 @@ export function Header({
   job: jobs.Job;
   who: Who;
   back?: string;
-  inherited: config.ModelChoice;
+  inherited?: config.ModelChoice;
   onChoose: (choice: config.ModelChoice) => void;
   onClose: () => void;
   onOpenJob?: (id: string) => void;
@@ -88,7 +88,7 @@ export function Header({
         </div>
       )}
       {job.branch && <span className="font-mono text-[11px] text-muted-foreground">{job.branch}</span>}
-      {live(job) && <ModelPicker id="job" value={{ model: job.model, effort: job.effort }} inherited={inherited} onChange={onChoose} />}
+      {live(job) && inherited && <ModelPicker id="job" value={{ model: job.model, effort: job.effort }} inherited={inherited} onChange={onChoose} />}
       {(job.progress ?? []).length > 0 && <Tracker steps={job.progress ?? []} working={job.state === 'working'} />}
     </header>
   );

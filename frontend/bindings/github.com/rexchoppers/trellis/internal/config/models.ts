@@ -24,6 +24,11 @@ export interface Agent {
     "every": string;
     "model": string;
     "effort": string;
+
+    /**
+     * Which coding agent runs the jobs: empty for Claude Code, or codex.
+     */
+    "engine": string;
     "permissions": Permissions;
 
     /**

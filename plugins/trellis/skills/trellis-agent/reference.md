@@ -23,6 +23,7 @@ An agent's key is `<team>/<agent>`, from the folder and file names. `delegates` 
 | `order` | Number | Order within the team |
 | `model` | Claude model alias, e.g. `sonnet`, `haiku` | Optional. A cheap model suits frequent, short checks |
 | `effort` | `low`, `medium`, `high`, `xhigh` or `max` | Optional. How hard the model thinks. Low suits quick checks, high suits design and review |
+| `engine` | `codex` | Optional. Runs the agent on Codex in place of Claude Code. Then `model` is a Codex model, and only the agent file sets model and effort |
 | `instructions` | Path to a file | Its body is used before this file's own body; its front matter is ignored. For reusing an existing `.claude/agents/*.md` |
 | `worktree` | `true` | Each job gets its own git worktree of the repo |
 | `branches` | `own` | With `worktree`: the agent makes its own branches and PRs. Without it, Trellis pushes a branch and opens the PR when the human marks the job done |

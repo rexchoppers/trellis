@@ -38,6 +38,8 @@ type live struct {
 	dir        string
 	// The model and effort the session was started with.
 	choice config.ModelChoice
+	// Set for an agent that runs on Codex.
+	codex *codexState
 
 	mu    sync.Mutex
 	waits map[int]chan string

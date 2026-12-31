@@ -65,7 +65,7 @@ export function Conversation({
         job={job}
         who={who}
         back={back}
-        inherited={inheritedChoice(agent, defaults)}
+        inherited={agent?.engine === 'codex' ? undefined : inheritedChoice(agent, defaults)}
         onChoose={(choice) => ChooseModel(projectPath, job.id, choice).catch((err) => setError(message(err)))}
         onClose={onClose}
         onOpenJob={onOpenJob}

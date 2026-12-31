@@ -104,6 +104,7 @@ You are **Quinn**, the QA agent. Read the PR against its ticket and list what is
 | `delegates` | Agents this one may start jobs for, like a project manager handing out tickets |
 | `every` | Wake on a timer (for example `10m`) and check again |
 | `model`, `effort` | Claude model and effort (`low`, `medium`, `high`, `xhigh`, `max`) for this agent. See [Model and effort](#model-and-effort) |
+| `engine` | `codex` runs this agent on Codex in place of Claude Code. See [Codex agents](#codex-agents) |
 | `instructions` | Use another file's body as the prompt, for example an existing `.claude/agents` file |
 
 ### Model and effort
@@ -124,6 +125,23 @@ name: my-project
 model: sonnet
 effort: high
 ```
+
+### Codex agents
+
+An agent with `engine: codex` runs its jobs on Codex. Install it and run `codex login` once.
+
+Everything else stays the same: the same permissions, steps, outcomes and hand-offs, and the same check-ins and approvals in Trellis. Codex asks Trellis before every command, file edit and MCP call, and Trellis answers from the agent's `free` and `ask` lists.
+
+```yaml
+engine: codex
+model: gpt-6.2-astra
+effort: high
+```
+
+- Write rules as for Claude Code: `Bash(git diff*)` for commands, `Edit` for file edits, `server/tool` for MCP tools.
+- `model` and `effort` come from the agent file only. The project and personal defaults name Claude models, so they are not used, and the pickers are hidden for these agents. With no `model`, Codex uses its own default.
+- Codex also loads the MCP servers from your own Codex config. An MCP server that needs request headers is not passed on yet.
+- Trellis drives Codex through its app server, which Codex marks experimental. Built against Codex 0.180.
 
 ## Build from source
 

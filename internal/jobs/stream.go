@@ -133,15 +133,7 @@ func (m *Manager) line(l *live, raw []byte) {
 		if l.unpark() {
 			m.setDoing(l, "Thinking")
 		}
-		// Activity after a check-in: the agent took up a message that was waiting.
-		if job, err := Load(l.root, l.id); err == nil && job.State == NeedsYou && job.Reason == ForCheckIn {
-			_, _ = m.update(l.root, l.id, func(j *Job) {
-				if j.State == NeedsYou && j.Reason == ForCheckIn {
-					j.State, j.Reason = Working, ""
-				}
-			})
-			m.changed(l.root, l.id)
-		}
+		m.tookUp(l)
 		for _, it := range items {
 			switch it.Type {
 			case "text":
@@ -180,50 +172,66 @@ func (m *Manager) line(l *live, raw []byte) {
 			}
 		}
 	case "result":
-		m.setDoing(l, "")
-		l.unpark()
-		l.mu.Lock()
-		l.turns = max(l.turns-1, 0)
-		more, checked, last, ending, waiting := l.turns > 0, l.checkedIn, l.lastText, l.ending, l.background > 0
-		l.checkedIn, l.lastText = false, ""
-		if checked {
-			// Claude Code can take several waiting messages in one turn, so a check-in settles the count.
-			l.turns, more = 0, false
-		}
-		l.mu.Unlock()
-		if event.IsError && strings.TrimSpace(event.Result) != "" {
-			m.note(l.root, l.id, shorten(event.Result, 300))
-		}
-		if ending {
-			return
-		}
-		if checked {
-			_, _ = m.update(l.root, l.id, func(j *Job) {
-				if j.State == Working {
-					j.State, j.Reason = NeedsYou, ForCheckIn
-				}
-			})
-			m.changed(l.root, l.id)
-			return
-		}
-		if more {
-			return
-		}
-		// Claude Code starts a new turn when the background work ends, so the agent hasn't stopped.
-		if waiting {
-			m.setDoing(l, "Waiting on background work")
-			l.mu.Lock()
-			l.parked = time.AfterFunc(backgroundLimit, func() {
-				if l.unpark() && m.liveJob(l.id) == l {
-					m.setDoing(l, "")
-					m.stopped(l, last)
-				}
-			})
-			l.mu.Unlock()
-			return
-		}
-		m.stopped(l, last)
+		m.turnEnded(l, event.IsError, event.Result)
 	}
+}
+
+// Activity after a check-in: the agent took up a message that was waiting.
+func (m *Manager) tookUp(l *live) {
+	if job, err := Load(l.root, l.id); err == nil && job.State == NeedsYou && job.Reason == ForCheckIn {
+		_, _ = m.update(l.root, l.id, func(j *Job) {
+			if j.State == NeedsYou && j.Reason == ForCheckIn {
+				j.State, j.Reason = Working, ""
+			}
+		})
+		m.changed(l.root, l.id)
+	}
+}
+
+func (m *Manager) turnEnded(l *live, failed bool, result string) {
+	m.setDoing(l, "")
+	l.unpark()
+	l.mu.Lock()
+	l.turns = max(l.turns-1, 0)
+	more, checked, last, ending, waiting := l.turns > 0, l.checkedIn, l.lastText, l.ending, l.background > 0
+	l.checkedIn, l.lastText = false, ""
+	if checked {
+		// Claude Code can take several waiting messages in one turn, so a check-in settles the count.
+		l.turns, more = 0, false
+	}
+	l.mu.Unlock()
+	if failed && strings.TrimSpace(result) != "" {
+		m.note(l.root, l.id, shorten(result, 300))
+	}
+	if ending {
+		return
+	}
+	if checked {
+		_, _ = m.update(l.root, l.id, func(j *Job) {
+			if j.State == Working {
+				j.State, j.Reason = NeedsYou, ForCheckIn
+			}
+		})
+		m.changed(l.root, l.id)
+		return
+	}
+	if more {
+		return
+	}
+	// Claude Code starts a new turn when the background work ends, so the agent hasn't stopped.
+	if waiting {
+		m.setDoing(l, "Waiting on background work")
+		l.mu.Lock()
+		l.parked = time.AfterFunc(backgroundLimit, func() {
+			if l.unpark() && m.liveJob(l.id) == l {
+				m.setDoing(l, "")
+				m.stopped(l, last)
+			}
+		})
+		l.mu.Unlock()
+		return
+	}
+	m.stopped(l, last)
 }
 
 // The agent stopped without checking in: it still comes back to you.

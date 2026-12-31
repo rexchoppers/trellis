@@ -16,6 +16,8 @@ type session struct {
 	done  chan struct{}
 	// Set when Trellis closed the session on purpose, so its exit is not a crash.
 	closing bool
+	// How a message reaches an engine that does not take Claude Code's stream format.
+	deliver func(text string) error
 }
 
 // Claude Code holds a tool call open this long at most; a permission request may wait hours.
@@ -27,9 +29,8 @@ const outputTokens = "2000000"
 // MCP servers run in Docker can take longer to start than Claude Code waits by default.
 const mcpStartTimeout = "60000"
 
-func startSession(dir string, args []string, log io.Writer, onLine func([]byte), onExit func(err error)) (*session, error) {
-	// --setting-sources "" also drops the project's CLAUDE.md; adding the job folder as a directory loads it (and its @ imports) without the project's settings or hooks.
-	cmd := exec.Command("claude", append(args, "--add-dir", dir)...)
+func startSession(name, dir string, args []string, log io.Writer, onLine func([]byte), onExit func(err error)) (*session, error) {
+	cmd := exec.Command(name, args...)
 	cmd.Dir = dir
 	cmd.Env = append(os.Environ(), "CLAUDE_CODE_ADDITIONAL_DIRECTORIES_CLAUDE_MD=1", "CLAUDE_CODE_DISABLE_AUTO_MEMORY=1", "MCP_TOOL_TIMEOUT="+toolTimeout, "CLAUDE_CODE_MCP_TOOL_IDLE_TIMEOUT="+toolTimeout, "MCP_TIMEOUT="+mcpStartTimeout, "MAX_MCP_OUTPUT_TOKENS="+outputTokens)
 	stdin, err := cmd.StdinPipe()
@@ -66,13 +67,20 @@ func startSession(dir string, args []string, log io.Writer, onLine func([]byte),
 }
 
 func (s *session) send(text string) error {
+	if s.deliver != nil {
+		return s.deliver(text)
+	}
 	raw, err := json.Marshal(map[string]any{"type": "user", "message": map[string]any{"role": "user", "content": text}})
 	if err != nil {
 		return err
 	}
+	return s.write(raw)
+}
+
+func (s *session) write(raw []byte) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	_, err = s.stdin.Write(append(raw, '\n'))
+	_, err := s.stdin.Write(append(raw, '\n'))
 	return err
 }
 
