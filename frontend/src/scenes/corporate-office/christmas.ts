@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { STOREY } from './build';
 import { along, stringLights } from './bulbs';
+import { canvas2d, softDot } from './canvas';
 import { reducedMotion } from './figure';
 import { placeKit, type KitPiece } from './kit';
 import { BAY, OFFICE, type Plan } from './plan';
@@ -105,9 +106,7 @@ function streamer(a: THREE.Vector3, b: THREE.Vector3, sag: number) {
 }
 
 function snowflake(seed: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 128;
-  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  const ctx = canvas2d(128);
   const rng = random(seed);
   const branches = [0.3 + rng() * 0.15, 0.55 + rng() * 0.15, 0.78 + rng() * 0.08].map((at) => ({ at, length: 0.12 + rng() * 0.16 }));
   ctx.translate(64, 64);
@@ -128,7 +127,7 @@ function snowflake(seed: number) {
     ctx.stroke();
     ctx.restore();
   }
-  const texture = new THREE.CanvasTexture(canvas);
+  const texture = new THREE.CanvasTexture(ctx.canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   return new THREE.MeshBasicMaterial({ map: texture, transparent: true, depthWrite: false, side: THREE.DoubleSide });
 }
@@ -341,26 +340,13 @@ const NEAR = 36;
 const FAR = { reach: 130, low: -50, span: 90 };
 const RING = 85;
 
-export function flakeTexture() {
-  const canvas = document.createElement('canvas');
-  canvas.width = canvas.height = 32;
-  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-  const glow = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
-  glow.addColorStop(0, 'rgba(255,255,255,1)');
-  glow.addColorStop(0.5, 'rgba(255,255,255,0.8)');
-  glow.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, 32, 32);
-  return new THREE.CanvasTexture(canvas);
-}
-
 const wrap = (v: number, span: number) => ((v % span) + span) % span;
 
 // Snow round the tower, never inside the floor, and Santa's sleigh circling at a distance, above the rooftops.
 export function festiveSky(scene: THREE.Scene) {
   const group = new THREE.Group();
   scene.add(group);
-  const texture = flakeTexture();
+  const texture = softDot();
   const calm = reducedMotion();
   const room = { x0: 0, z0: 0, x1: 0, z1: 0 };
   const centre = new THREE.Vector3();

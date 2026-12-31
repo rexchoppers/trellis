@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvas2d } from './canvas';
 
 export const STOREY = 3.3;
 
@@ -99,14 +100,11 @@ export function glassWalls(parent: THREE.Object3D, m: Materials, x0: number, x1:
 }
 
 function textTexture(m: Materials, width: number, height: number, paint: (ctx: CanvasRenderingContext2D) => void) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+  const ctx = canvas2d(width, height);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   paint(ctx);
-  const texture = m.own(new THREE.CanvasTexture(canvas));
+  const texture = m.own(new THREE.CanvasTexture(ctx.canvas));
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   return texture;
@@ -379,11 +377,8 @@ export function gasSign(m: Materials) {
 
 // A face to repaint whenever what it shows changes, such as the fire alarm panel's screen.
 export function liveFace(width: number, height: number) {
-  const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-  const texture = new THREE.CanvasTexture(canvas);
+  const ctx = canvas2d(width, height);
+  const texture = new THREE.CanvasTexture(ctx.canvas);
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = 4;
   // The face comes from the glTF kit, whose UVs run top-down.

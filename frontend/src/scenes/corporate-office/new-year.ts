@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { flakeTexture } from './christmas';
+import { softDot } from './canvas';
 import { reducedMotion } from './figure';
 import { setDaylight } from './lighting';
 
@@ -46,7 +46,7 @@ function starField(texture: THREE.Texture) {
 export function fireworksSky(scene: THREE.Scene) {
   const group = new THREE.Group();
   scene.add(group);
-  const texture = flakeTexture();
+  const texture = softDot();
   const calm = reducedMotion();
   const centre = new THREE.Vector3();
 

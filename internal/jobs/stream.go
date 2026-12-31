@@ -227,17 +227,21 @@ func (m *Manager) line(l *live, raw []byte) {
 }
 
 // The agent stopped without checking in: it still comes back to you.
+func (m *Manager) needsYou(l *live, reason string) {
+	_, _ = m.update(l.root, l.id, func(j *Job) {
+		if !j.Over() {
+			j.State, j.Reason = NeedsYou, reason
+		}
+	})
+	m.changed(l.root, l.id)
+}
+
 func (m *Manager) stopped(l *live, last string) {
 	if last == "" {
 		last = "Stopped without a summary."
 	}
 	m.say(l.root, l.id, Entry{From: "agent", Kind: "check_in", Text: last})
-	_, _ = m.update(l.root, l.id, func(j *Job) {
-		if !j.Over() {
-			j.State, j.Reason = NeedsYou, ForCheckIn
-		}
-	})
-	m.changed(l.root, l.id)
+	m.needsYou(l, ForCheckIn)
 }
 
 func (l *live) unpark() bool {

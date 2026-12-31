@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { glowTexture } from './canvas';
 import { reducedMotion } from './figure';
 
 export type Look = 'warm' | 'multi';
@@ -18,17 +19,8 @@ const halos = new Map<number, THREE.PointsMaterial>();
 function haloMaterial(size: number) {
   let material = halos.get(size);
   if (!material) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 64;
-    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
-    const glow = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
-    glow.addColorStop(0, 'rgba(255,255,255,1)');
-    glow.addColorStop(0.15, 'rgba(255,255,255,0.8)');
-    glow.addColorStop(0.4, 'rgba(255,255,255,0.25)');
-    glow.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = glow;
-    ctx.fillRect(0, 0, 64, 64);
-    material = new THREE.PointsMaterial({ size, map: new THREE.CanvasTexture(canvas), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+    const halo = glowTexture(64, [[0, 1], [0.15, 0.8], [0.4, 0.25], [1, 0]]);
+    material = new THREE.PointsMaterial({ size, map: halo, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
     halos.set(size, material);
   }
   return material;

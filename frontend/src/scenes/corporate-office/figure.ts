@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { canvas2d } from './canvas';
 import { christmas } from './season';
 
 export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -8,9 +9,7 @@ export const reducedMotion = () => window.matchMedia('(prefers-reduced-motion: r
 let alertTexture: THREE.CanvasTexture | undefined;
 function alertMarker() {
   if (!alertTexture) {
-    const canvas = document.createElement('canvas');
-    canvas.width = canvas.height = 64;
-    const ctx = canvas.getContext('2d')!;
+    const ctx = canvas2d(64);
     ctx.fillStyle = '#f5b942';
     ctx.beginPath();
     ctx.arc(32, 32, 28, 0, Math.PI * 2);
@@ -20,7 +19,7 @@ function alertMarker() {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('!', 32, 35);
-    alertTexture = new THREE.CanvasTexture(canvas);
+    alertTexture = new THREE.CanvasTexture(ctx.canvas);
     alertTexture.colorSpace = THREE.SRGBColorSpace;
   }
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: alertTexture, depthTest: false }));

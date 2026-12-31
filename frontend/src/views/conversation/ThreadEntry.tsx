@@ -181,31 +181,15 @@ export function ThreadEntry({
           {e.input && <span className="font-mono text-xs break-all text-[#c9c9c2]">{e.input}</span>}
           {pending && (
             <div className="mt-1.5 flex gap-[18px]">
-              {asking ? (
-                <>
-                  <button type="button" className="act" onClick={() => onAnswer(e, 'allow')}>
-                    Allow
-                  </button>
-                  <button type="button" className="act" onClick={() => onAnswer(e, 'always')}>
-                    Always
-                  </button>
-                  <button type="button" className="act text-muted-foreground" onClick={() => onAnswer(e, 'deny')}>
-                    Deny
-                  </button>
-                </>
-              ) : (
-                <>
-                  <button type="button" className="act" onClick={() => onAnswer(e, 'once')}>
-                    Allow once
-                  </button>
-                  <button type="button" className="act" onClick={() => onAnswer(e, 'always')}>
-                    Always
-                  </button>
-                  <button type="button" className="act text-muted-foreground" onClick={() => onAnswer(e, 'deny')}>
-                    Deny
-                  </button>
-                </>
-              )}
+              <button type="button" className="act" onClick={() => onAnswer(e, asking ? 'allow' : 'once')}>
+                {asking ? 'Allow' : 'Allow once'}
+              </button>
+              <button type="button" className="act" onClick={() => onAnswer(e, 'always')}>
+                Always
+              </button>
+              <button type="button" className="act text-muted-foreground" onClick={() => onAnswer(e, 'deny')}>
+                Deny
+              </button>
             </div>
           )}
         </div>

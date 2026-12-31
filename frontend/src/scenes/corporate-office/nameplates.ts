@@ -1,6 +1,7 @@
 import { groupBy } from 'es-toolkit';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { canvas2d } from './canvas';
 import type { Person } from './people';
 
 const W = 256;
@@ -36,10 +37,7 @@ export function nameplates(scene: THREE.Scene) {
   const face = (name: string) => {
     let material = faces.get(name);
     if (material) return material;
-    const canvas = document.createElement('canvas');
-    canvas.width = W;
-    canvas.height = H;
-    const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
+    const ctx = canvas2d(W, H);
     ctx.fillStyle = '#b48a5f';
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = '#1d1405';
@@ -49,7 +47,7 @@ export function nameplates(scene: THREE.Scene) {
     do ctx.font = `800 ${size--}px ${FONT}`;
     while (ctx.measureText(name).width > W - 24 && size > 16);
     ctx.fillText(name, W / 2, H / 2 + 2);
-    const texture = new THREE.CanvasTexture(canvas);
+    const texture = new THREE.CanvasTexture(ctx.canvas);
     texture.colorSpace = THREE.SRGBColorSpace;
     texture.anisotropy = 4;
     material = new THREE.MeshStandardMaterial({ map: texture, roughness: 0.6 });

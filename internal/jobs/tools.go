@@ -210,12 +210,7 @@ func (m *Manager) onFinish(l *live, args json.RawMessage) (string, error) {
 	}
 	m.say(l.root, l.id, Entry{From: "agent", Kind: kind, Text: summary, Outcome: outcome.Name, Data: in.Data})
 	if outcome.Confirm {
-		_, _ = m.update(l.root, l.id, func(j *Job) {
-			if !j.Over() {
-				j.State, j.Reason = NeedsYou, ForCheckIn
-			}
-		})
-		m.changed(l.root, l.id)
+		m.needsYou(l, ForCheckIn)
 		return "Proposed. This outcome needs the human: end your turn now; they will finish the job or reply.", nil
 	}
 	afterReply(func() {
@@ -224,12 +219,7 @@ func (m *Manager) onFinish(l *live, args json.RawMessage) (string, error) {
 			l.mu.Lock()
 			l.ending = false
 			l.mu.Unlock()
-			_, _ = m.update(l.root, l.id, func(j *Job) {
-				if !j.Over() {
-					j.State, j.Reason = NeedsYou, ForCheckIn
-				}
-			})
-			m.changed(l.root, l.id)
+			m.needsYou(l, ForCheckIn)
 		}
 	})
 	return "Finished. End your turn now.", nil
@@ -266,12 +256,7 @@ func (m *Manager) onCheckIn(l *live, args json.RawMessage) (string, error) {
 	m.say(l.root, l.id, Entry{From: "agent", Kind: "check_in", Text: summary, Outcome: outcome, Data: in.Data})
 	m.tellParent(l.root, l.id, "checked in: "+summary)
 	if last {
-		_, _ = m.update(l.root, l.id, func(j *Job) {
-			if !j.Over() {
-				j.State, j.Reason = NeedsYou, ForCheckIn
-			}
-		})
-		m.changed(l.root, l.id)
+		m.needsYou(l, ForCheckIn)
 	}
 	return "The human has your summary. End your turn now; they will reply with feedback, mark the job done, or cancel it.", nil
 }
