@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Answer } from '@bindings/app';
+import { Answer, ChooseModel } from '@bindings/app';
 import type { config, jobs } from '@/lib/models';
 import { live, useThread } from '@/lib/jobs';
 import { group } from '@/lib/thread';
 import { Composer } from './conversation/Composer';
 import { Header, type Who } from './conversation/Header';
 import { Live, ThreadEntry } from './conversation/ThreadEntry';
+import { inheritedChoice } from './ModelPicker';
 import { message } from './shared';
 
 export function Conversation({
@@ -13,6 +14,7 @@ export function Conversation({
   job,
   who,
   agent,
+  defaults,
   departments,
   back,
   onClose,
@@ -22,6 +24,7 @@ export function Conversation({
   job: jobs.Job;
   who: Who;
   agent?: config.Agent;
+  defaults: config.ModelChoice;
   departments: config.Department[];
   back?: string;
   onClose: () => void;
@@ -58,7 +61,15 @@ export function Conversation({
 
   return (
     <section className="flex min-w-0 flex-1 flex-col bg-background" aria-label={`${who.name}: ${job.task || 'conversation'}`}>
-      <Header job={job} who={who} back={back} onClose={onClose} onOpenJob={onOpenJob} />
+      <Header
+        job={job}
+        who={who}
+        back={back}
+        inherited={inheritedChoice(agent, defaults)}
+        onChoose={(choice) => ChooseModel(projectPath, job.id, choice).catch((err) => setError(message(err)))}
+        onClose={onClose}
+        onOpenJob={onOpenJob}
+      />
 
       <div ref={scroller} onScroll={onScroll} className="flex min-h-0 flex-1 flex-col gap-[18px] overflow-y-auto px-5 py-[18px]">
         {groups.map((g, i) => (

@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"time"
+
+	"github.com/rexchoppers/trellis/internal/config"
 )
 
 func (m *Manager) freshSession(root, id, handover string) {
@@ -53,7 +55,7 @@ func (m *Manager) delegate(l *live, ref, task string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	id, err := m.start(l.root, department, agent, task, nil, nil, &Link{Job: l.id, Name: l.agent.Name})
+	id, err := m.start(l.root, department, agent, task, config.ModelChoice{}, nil, nil, &Link{Job: l.id, Name: l.agent.Name})
 	if err != nil {
 		return "", err
 	}

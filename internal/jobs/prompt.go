@@ -10,7 +10,7 @@ import (
 	"github.com/rexchoppers/trellis/internal/gate"
 )
 
-func args(job Job, d config.Department, agent config.Agent, mcpConfig, dir string) []string {
+func args(job Job, d config.Department, agent config.Agent, choice config.ModelChoice, mcpConfig, dir string) []string {
 	// Built-in rules go straight to Claude Code; MCP rules by nickname (linear/*) are decided by Trellis's permission tool.
 	var allowed []string
 	for _, tool := range gate.All {
@@ -111,8 +111,11 @@ End every check with rest and a one-line note of where things stand. Trellis wak
 	if off := agent.Off(); len(off) > 0 {
 		out = append(out, "--disallowedTools", strings.Join(off, ","))
 	}
-	if agent.Model != "" {
-		out = append(out, "--model", agent.Model)
+	if choice.Model != "" {
+		out = append(out, "--model", choice.Model)
+	}
+	if choice.Effort != "" {
+		out = append(out, "--effort", choice.Effort)
 	}
 	if job.Started {
 		return append(out, "--resume", job.Session)

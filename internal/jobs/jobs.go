@@ -39,6 +39,9 @@ type Job struct {
 	State      string `yaml:"state" json:"state"`
 	Reason     string `yaml:"reason,omitempty" json:"reason"`
 	Session    string `yaml:"session" json:"session"`
+	// Your choice for this job; empty leaves it to the agent file, then your defaults.
+	Model  string `yaml:"model,omitempty" json:"model"`
+	Effort string `yaml:"effort,omitempty" json:"effort"`
 	// Set once the session has run, so the next start resumes it.
 	Started  bool              `yaml:"started,omitempty" json:"-"`
 	Branch   string            `yaml:"branch,omitempty" json:"branch"`

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -16,6 +17,23 @@ import (
 
 type User struct {
 	Projects []string `yaml:"projects,omitempty"`
+	// Used by any job whose agent file and own choice name nothing.
+	Defaults ModelChoice `yaml:"defaults,omitempty"`
+}
+
+type ModelChoice struct {
+	Model  string `yaml:"model,omitempty" json:"model"`
+	Effort string `yaml:"effort,omitempty" json:"effort"`
+}
+
+var Efforts = []string{"low", "medium", "high", "xhigh", "max"}
+
+func (c ModelChoice) Clean() (ModelChoice, error) {
+	c.Model, c.Effort = strings.TrimSpace(c.Model), strings.TrimSpace(c.Effort)
+	if c.Effort != "" && !slices.Contains(Efforts, c.Effort) {
+		return c, fmt.Errorf("Effort must be one of: %s", strings.Join(Efforts, ", "))
+	}
+	return c, nil
 }
 
 type Project struct {
@@ -46,6 +64,7 @@ type Agent struct {
 	// A duration such as 10m, at least 1m: the agent rests between checks and wakes on this timer.
 	Every       string      `yaml:"every,omitempty" json:"every"`
 	Model       string      `yaml:"model,omitempty" json:"model"`
+	Effort      string      `yaml:"effort,omitempty" json:"effort"`
 	Permissions Permissions `yaml:"permissions" json:"permissions"`
 	// A file whose body is used as the instructions (e.g. a .claude/agents file); its front matter is ignored.
 	Instructions string    `yaml:"instructions,omitempty" json:"instructions"`

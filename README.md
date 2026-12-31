@@ -103,7 +103,7 @@ You are **Quinn**, the QA agent. Read the PR against its ticket and list what is
 | `listens` | Events that start a job, with optional `when` filters on the event's data |
 | `delegates` | Agents this one may start jobs for, like a project manager handing out tickets |
 | `every` | Wake on a timer (for example `10m`) and check again |
-| `model` | Claude model for this agent |
+| `model`, `effort` | Claude model and effort (`low`, `medium`, `high`, `xhigh`, `max`) for this agent. You can pick others for one job when you start it or from its conversation, and set your own defaults in the project menu |
 | `instructions` | Use another file's body as the prompt, for example an existing `.claude/agents` file |
 
 ## Build from source

@@ -193,7 +193,7 @@ func (m *Manager) publish(root string, job Job, d config.Department, agent confi
 	}
 	var sent, missed []string
 	for _, listener := range config.Listeners(departments, event.Name, data) {
-		started, err := m.start(root, listener.Department.Key, listener.Agent.Key, handoff(event), &from, data, nil)
+		started, err := m.start(root, listener.Department.Key, listener.Agent.Key, handoff(event), config.ModelChoice{}, &from, data, nil)
 		if err != nil {
 			missed = append(missed, fmt.Sprintf("%s (%v)", listener.Agent.Name, err))
 			continue

@@ -31,6 +31,12 @@ export interface Job {
     "state": string;
     "reason": string;
     "session": string;
+
+    /**
+     * Your choice for this job; empty leaves it to the agent file, then your defaults.
+     */
+    "model": string;
+    "effort": string;
     "branch": string;
     "pr": string;
     "outcome": string;

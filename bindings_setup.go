@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"runtime"
 
+	"github.com/rexchoppers/trellis/internal/config"
 	"github.com/rexchoppers/trellis/internal/setup"
 	"github.com/wailsapp/wails/v3/pkg/application"
 )
@@ -23,6 +24,14 @@ func (a *App) SaveProject(input setup.ProjectInput) (setup.ProjectStatus, error)
 
 func (a *App) Projects() ([]setup.ProjectStatus, error) {
 	return a.setup.Projects()
+}
+
+func (a *App) Defaults() (config.ModelChoice, error) {
+	return a.setup.Defaults()
+}
+
+func (a *App) SaveDefaults(choice config.ModelChoice) error {
+	return a.setup.SaveDefaults(choice)
 }
 
 func (a *App) ForgetProject(path string) error {

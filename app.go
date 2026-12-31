@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 
+	"github.com/rexchoppers/trellis/internal/config"
 	"github.com/rexchoppers/trellis/internal/gate"
 	"github.com/rexchoppers/trellis/internal/jobs"
 	"github.com/rexchoppers/trellis/internal/setup"
@@ -35,6 +36,9 @@ func (a *App) ServiceStartup(context.Context, application.ServiceOptions) error 
 	home, _ := os.UserHomeDir()
 	a.jobs = &jobs.Manager{Gate: a.gate, Home: home, Changed: func(root, id string) {
 		application.Get().Event.Emit("job", JobChanged{Path: root, ID: id})
+	}, Defaults: func() config.ModelChoice {
+		defaults, _ := a.setup.Defaults()
+		return defaults
 	}}
 	return nil
 }

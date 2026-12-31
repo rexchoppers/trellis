@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import type { setup } from '@/lib/models';
+import type { config, setup } from '@/lib/models';
 import { cn } from '@/lib/utils';
 import { Window } from '@wailsio/runtime';
+import { ModelPicker } from './ModelPicker';
 import { shortPath } from './shared';
 
 // Wails reads this CSS property to let the element move the window.
@@ -26,7 +27,19 @@ export function TitleBar({ children }: { children: ReactNode }) {
 
 export type Place = { kind: 'project'; path: string } | { kind: 'add' };
 
-export function ProjectSwitcher({ projects, place, onSelect }: { projects: setup.ProjectStatus[]; place?: Place; onSelect: (place: Place) => void }) {
+export function ProjectSwitcher({
+  projects,
+  place,
+  onSelect,
+  defaults,
+  onDefaults,
+}: {
+  projects: setup.ProjectStatus[];
+  place?: Place;
+  onSelect: (place: Place) => void;
+  defaults: config.ModelChoice;
+  onDefaults: (defaults: config.ModelChoice) => void;
+}) {
   const [open, setOpen] = useState(false);
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -68,6 +81,10 @@ export function ProjectSwitcher({ projects, place, onSelect }: { projects: setup
           <button type="button" className="act m-4 justify-self-start" onClick={() => pick({ kind: 'add' })}>
             Add a project →
           </button>
+          <div className="grid gap-1.5 border-t px-4 py-3">
+            <span className="sign text-[10px] text-muted-foreground">Your defaults</span>
+            <ModelPicker id="defaults" value={defaults} onChange={onDefaults} />
+          </div>
         </div>
       )}
     </div>

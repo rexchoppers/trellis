@@ -29,8 +29,14 @@ func (a *App) Thread(path, id string) ([]jobs.Entry, error) {
 	return jobs.Thread(root, id)
 }
 
-func (a *App) StartJob(path, department, agent, task string) (string, error) {
-	return managed(a, path, func(m *jobs.Manager, root string) (string, error) { return m.Start(root, department, agent, task) })
+func (a *App) StartJob(path, department, agent, task string, choice config.ModelChoice) (string, error) {
+	return managed(a, path, func(m *jobs.Manager, root string) (string, error) {
+		return m.Start(root, department, agent, task, choice)
+	})
+}
+
+func (a *App) ChooseModel(path, id string, choice config.ModelChoice) error {
+	return a.withManager(path, func(m *jobs.Manager, root string) error { return m.Choose(root, id, choice) })
 }
 
 func (a *App) SendMessage(path, id, text string) error {

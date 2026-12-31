@@ -27,6 +27,14 @@ export function ChooseFolder(): $CancellablePromise<string> {
     return $Call.ByID(3880522108);
 }
 
+export function ChooseModel(path: string, id: string, choice: config$0.ModelChoice): $CancellablePromise<void> {
+    return $Call.ByID(1937698117, path, id, choice);
+}
+
+export function Defaults(): $CancellablePromise<config$0.ModelChoice> {
+    return $Call.ByID(2191024687);
+}
+
 export function Departments(path: string): $CancellablePromise<config$0.Department[] | null> {
     return $Call.ByID(2085673716, path);
 }
@@ -55,6 +63,10 @@ export function ReviewComments(path: string, id: string): $CancellablePromise<vo
     return $Call.ByID(439029691, path, id);
 }
 
+export function SaveDefaults(choice: config$0.ModelChoice): $CancellablePromise<void> {
+    return $Call.ByID(1712958362, choice);
+}
+
 export function SaveProject(input: setup$0.ProjectInput): $CancellablePromise<setup$0.ProjectStatus> {
     return $Call.ByID(1642150229, input);
 }
@@ -67,8 +79,8 @@ export function ShowInFinder(path: string): $CancellablePromise<void> {
     return $Call.ByID(3920103375, path);
 }
 
-export function StartJob(path: string, department: string, agent: string, task: string): $CancellablePromise<string> {
-    return $Call.ByID(2066873134, path, department, agent, task);
+export function StartJob(path: string, department: string, agent: string, task: string, choice: config$0.ModelChoice): $CancellablePromise<string> {
+    return $Call.ByID(2066873134, path, department, agent, task, choice);
 }
 
 export function Thread(path: string, id: string): $CancellablePromise<jobs$0.Entry[] | null> {

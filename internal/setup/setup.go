@@ -78,6 +78,24 @@ func (s *Service) Projects() ([]ProjectStatus, error) {
 	return projects, nil
 }
 
+func (s *Service) Defaults() (config.ModelChoice, error) {
+	user, _, err := config.LoadUser(s.ConfigDir)
+	return user.Defaults, err
+}
+
+func (s *Service) SaveDefaults(choice config.ModelChoice) error {
+	choice, err := choice.Clean()
+	if err != nil {
+		return err
+	}
+	user, _, err := config.LoadUser(s.ConfigDir)
+	if err != nil {
+		return err
+	}
+	user.Defaults = choice
+	return config.SaveUser(s.ConfigDir, user)
+}
+
 func (s *Service) ForgetProject(path string) error {
 	user, _, err := config.LoadUser(s.ConfigDir)
 	if err != nil {

@@ -1,6 +1,7 @@
-import type { jobs } from '@/lib/models';
-import { jobTitle, stateLabel } from '@/lib/jobs';
+import type { config, jobs } from '@/lib/models';
+import { jobTitle, live, stateLabel } from '@/lib/jobs';
 import { cn } from '@/lib/utils';
+import { ModelPicker } from '../ModelPicker';
 import { CloseButton, Swatch } from '../shared';
 
 export type Who = { name: string; colour: string; department: string };
@@ -35,7 +36,23 @@ function Tracker({ steps, working }: { steps: jobs.Step[]; working: boolean }) {
   );
 }
 
-export function Header({ job, who, back, onClose, onOpenJob }: { job: jobs.Job; who: Who; back?: string; onClose: () => void; onOpenJob?: (id: string) => void }) {
+export function Header({
+  job,
+  who,
+  back,
+  inherited,
+  onChoose,
+  onClose,
+  onOpenJob,
+}: {
+  job: jobs.Job;
+  who: Who;
+  back?: string;
+  inherited: config.ModelChoice;
+  onChoose: (choice: config.ModelChoice) => void;
+  onClose: () => void;
+  onOpenJob?: (id: string) => void;
+}) {
   return (
     <header className="grid gap-1.5 border-b px-5 pt-4 pb-3.5">
       {back && (
@@ -71,6 +88,7 @@ export function Header({ job, who, back, onClose, onOpenJob }: { job: jobs.Job; 
         </div>
       )}
       {job.branch && <span className="font-mono text-[11px] text-muted-foreground">{job.branch}</span>}
+      {live(job) && <ModelPicker id="job" value={{ model: job.model, effort: job.effort }} inherited={inherited} onChange={onChoose} />}
       {(job.progress ?? []).length > 0 && <Tracker steps={job.progress ?? []} working={job.state === 'working'} />}
     </header>
   );

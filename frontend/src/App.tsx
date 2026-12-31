@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Projects } from '@bindings/app';
-import type { setup } from '@/lib/models';
+import { Defaults, Projects, SaveDefaults } from '@bindings/app';
+import type { config, setup } from '@/lib/models';
 import { AddProject } from './views/AddProject';
+import { NO_CHOICE } from './views/ModelPicker';
 import { ProjectView } from './views/ProjectView';
 import { message } from './views/shared';
 import { ProjectSwitcher, TitleBar, type Place } from './views/TitleBar';
@@ -10,6 +11,7 @@ export function App() {
   const [projects, setProjects] = useState<setup.ProjectStatus[]>();
   const [place, setPlace] = useState<Place>();
   const [error, setError] = useState<string>();
+  const [defaults, setDefaults] = useState<config.ModelChoice>(NO_CHOICE);
 
   const refresh = useCallback(
     () =>
@@ -30,18 +32,26 @@ export function App() {
 
   useEffect(() => {
     refresh().then(showFirst);
+    Defaults()
+      .then(setDefaults)
+      .catch((err) => setError(message(err)));
   }, [refresh]);
+
+  const saveDefaults = (next: config.ModelChoice) => {
+    setDefaults(next);
+    SaveDefaults(next).catch((err) => setError(message(err)));
+  };
 
   if (error) return <p className="p-8 text-sm text-destructive">{error}</p>;
   if (!projects) return null;
 
   const project = place?.kind === 'project' ? projects.find((candidate) => candidate.path === place.path) : undefined;
-  const switcher = <ProjectSwitcher projects={projects} place={place} onSelect={setPlace} />;
+  const switcher = <ProjectSwitcher projects={projects} place={place} onSelect={setPlace} defaults={defaults} onDefaults={saveDefaults} />;
 
   return (
     <div className="flex h-svh flex-col overflow-hidden bg-background text-foreground">
       {project ? (
-        <ProjectView key={project.path} project={project} switcher={switcher} onRemoved={() => refresh().then(showFirst)} />
+        <ProjectView key={project.path} project={project} switcher={switcher} defaults={defaults} onRemoved={() => refresh().then(showFirst)} />
       ) : (
         <>
           <TitleBar>{switcher}</TitleBar>

@@ -17,6 +17,8 @@ type Manager struct {
 	Gate    *gate.Server
 	Home    string
 	Changed func(root, id string)
+	// Your default model and effort, read fresh for every session.
+	Defaults func() config.ModelChoice
 
 	mu        sync.Mutex
 	live      map[string]*live
@@ -34,6 +36,8 @@ type live struct {
 	sess       *session
 	token      string
 	dir        string
+	// The model and effort the session was started with.
+	choice config.ModelChoice
 
 	mu    sync.Mutex
 	waits map[int]chan string
@@ -158,6 +162,12 @@ func (l *live) send(text string) error {
 	l.checkedIn = false
 	l.mu.Unlock()
 	return l.sess.send(text)
+}
+
+func (l *live) idle() bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.turns == 0 && l.background == 0
 }
 
 func (l *live) release() {

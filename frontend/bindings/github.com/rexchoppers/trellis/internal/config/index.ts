@@ -9,6 +9,7 @@ export type {
     Agent,
     Department,
     Listen,
+    ModelChoice,
     NPC,
     Outcome,
     Permissions,

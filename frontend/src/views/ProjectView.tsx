@@ -1,11 +1,12 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { ForgetProject, ShowInFinder, StartJob } from '@bindings/app';
-import type { jobs, setup } from '@/lib/models';
+import type { config, jobs, setup } from '@/lib/models';
 import { findAgent, jobTitle, stateLabel, useJobs } from '@/lib/jobs';
 import { cn } from '@/lib/utils';
 import type { AgentHit, View as OfficeView } from '../scenes/corporate-office/OfficeMap';
 import { Conversation } from './Conversation';
 import { Flow } from './Flow';
+import { inheritedChoice, ModelPicker, NO_CHOICE } from './ModelPicker';
 import { PRs } from './PRs';
 import { Tasks } from './Tasks';
 import { CloseButton, message, Swatch } from './shared';
@@ -17,6 +18,7 @@ const OfficeMap = lazy(() => import('../scenes/corporate-office/OfficeMap'));
 type ProjectViewProps = {
   project: setup.ProjectStatus;
   switcher: ReactNode;
+  defaults: config.ModelChoice;
   onRemoved: () => void;
 };
 
@@ -41,6 +43,7 @@ function Dispatch({
   colour,
   department,
   role,
+  inherited,
   at,
   busy,
   onOpen,
@@ -52,18 +55,20 @@ function Dispatch({
   colour: string;
   department: string;
   role: string;
+  inherited: config.ModelChoice;
   at: { x: number; y: number };
   busy: jobs.Job[];
   onOpen: (id: string) => void;
   onClose: () => void;
 }) {
   const [topic, setTopic] = useState('');
+  const [choice, setChoice] = useState(NO_CHOICE);
   const [error, setError] = useState<string>();
   const [sending, setSending] = useState(false);
   const send = (e: React.FormEvent) => {
     e.preventDefault();
     setSending(true);
-    StartJob(projectPath, hit.department, hit.agent, topic)
+    StartJob(projectPath, hit.department, hit.agent, topic, choice)
       .then(onClose)
       .catch((err) => {
         setError(message(err));
@@ -74,7 +79,7 @@ function Dispatch({
     <form
       onSubmit={send}
       className="absolute z-10 grid w-[340px] max-w-[calc(100%-16px)] gap-3 bg-background p-4 shadow-[0_18px_40px_-12px_rgb(0_0_0/0.55)]"
-      style={{ left: `clamp(8px, ${at.x + 24}px, calc(100% - 348px))`, top: `clamp(8px, ${at.y - 50}px, calc(100% - 190px))` }}
+      style={{ left: `clamp(8px, ${at.x + 24}px, calc(100% - 348px))`, top: `clamp(8px, ${at.y - 50}px, calc(100% - 220px))` }}
       onKeyDown={(e) => e.key === 'Escape' && onClose()}
     >
       <div className="flex items-start justify-between gap-3">
@@ -116,6 +121,7 @@ function Dispatch({
         onChange={(e) => setTopic(e.target.value)}
         className="-mt-1.5 border border-input bg-card px-3 py-2.5 text-sm outline-none focus:border-muted-foreground"
       />
+      <ModelPicker id="dispatch" value={choice} inherited={inherited} onChange={setChoice} />
       <button type="submit" className="act justify-self-end" disabled={sending}>
         Send to {name} →
       </button>
@@ -124,7 +130,7 @@ function Dispatch({
   );
 }
 
-export function ProjectView({ project, switcher, onRemoved }: ProjectViewProps) {
+export function ProjectView({ project, switcher, defaults, onRemoved }: ProjectViewProps) {
   const [view, setView] = useState<View>('office');
   const [officeView, setOfficeView] = useState<OfficeView>('bird');
   const [dispatch, setDispatch] = useState<{ hit: AgentHit; at: { x: number; y: number } }>();
@@ -231,6 +237,7 @@ export function ProjectView({ project, switcher, onRemoved }: ProjectViewProps) 
               colour={free.d.colour}
               department={free.d.name}
               role={free.a.task}
+              inherited={inheritedChoice(free.a, defaults)}
               at={dispatch.at}
               busy={jobs.filter(
                 (candidate) => candidate.department === dispatch.hit.department && candidate.agent === dispatch.hit.agent && (candidate.state === 'working' || candidate.state === 'needs_you'),
@@ -250,6 +257,7 @@ export function ProjectView({ project, switcher, onRemoved }: ProjectViewProps) 
               job={job}
               who={{ name: who?.a?.name ?? job.agent, colour: who?.d?.colour ?? '#888', department: who?.d?.name ?? job.department }}
               agent={who?.a}
+              defaults={defaults}
               departments={departments}
               back={narrow ? (view === 'office' ? 'Office' : view === 'prs' ? 'PRs' : 'Tasks') : undefined}
               onClose={() => setOpen(undefined)}

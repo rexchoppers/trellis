@@ -23,6 +23,7 @@ export interface Agent {
      */
     "every": string;
     "model": string;
+    "effort": string;
     "permissions": Permissions;
 
     /**
@@ -54,6 +55,11 @@ export enum Desks {
 export interface Listen {
     "event": string;
     "when": { [_ in string]?: string } | null;
+}
+
+export interface ModelChoice {
+    "model": string;
+    "effort": string;
 }
 
 /**

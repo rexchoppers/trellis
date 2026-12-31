@@ -1,6 +1,7 @@
 package jobs
 
 import (
+	"cmp"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,8 +16,46 @@ import (
 	"github.com/rexchoppers/trellis/internal/mcpconf"
 )
 
-func (m *Manager) Start(root, department, agentKey, task string) (string, error) {
-	return m.start(root, department, agentKey, task, nil, nil, nil)
+func (m *Manager) Start(root, department, agentKey, task string, choice config.ModelChoice) (string, error) {
+	choice, err := choice.Clean()
+	if err != nil {
+		return "", err
+	}
+	return m.start(root, department, agentKey, task, choice, nil, nil, nil)
+}
+
+// The job's own choice wins, then the agent file, then your defaults.
+func (m *Manager) choice(job Job, agent config.Agent) config.ModelChoice {
+	var defaults config.ModelChoice
+	if m.Defaults != nil {
+		defaults = m.Defaults()
+	}
+	return config.ModelChoice{Model: cmp.Or(job.Model, agent.Model, defaults.Model), Effort: cmp.Or(job.Effort, agent.Effort, defaults.Effort)}
+}
+
+func (m *Manager) Choose(root, id string, choice config.ModelChoice) error {
+	choice, err := choice.Clean()
+	if err != nil {
+		return err
+	}
+	release, ok := beginOperation(root, id, false)
+	if !ok {
+		return errors.New("This job is finishing")
+	}
+	defer release()
+	job, err := m.update(root, id, func(j *Job) {
+		if !j.Over() {
+			j.Model, j.Effort = choice.Model, choice.Effort
+		}
+	})
+	if err != nil {
+		return err
+	}
+	if job.Over() {
+		return errors.New("This job is finished")
+	}
+	m.changed(root, id)
+	return nil
 }
 
 func busy(root, department, agent string) (int, error) {
@@ -33,7 +72,7 @@ func busy(root, department, agent string) (int, error) {
 	return count, nil
 }
 
-func (m *Manager) start(root, department, agentKey, task string, from *Origin, data map[string]string, parent *Link) (string, error) {
+func (m *Manager) start(root, department, agentKey, task string, choice config.ModelChoice, from *Origin, data map[string]string, parent *Link) (string, error) {
 	d, agent, err := findAgent(root, department, agentKey)
 	if err != nil {
 		return "", err
@@ -49,7 +88,7 @@ func (m *Manager) start(root, department, agentKey, task string, from *Origin, d
 		return "", err
 	}
 	task = strings.TrimSpace(task)
-	job := Job{ID: NewID(), Department: department, Agent: agentKey, Task: task, State: Working, Session: newSession(), Created: time.Now().UTC(), From: from, Parent: parent, Progress: newProgress(agent)}
+	job := Job{ID: NewID(), Department: department, Agent: agentKey, Task: task, State: Working, Session: newSession(), Model: choice.Model, Effort: choice.Effort, Created: time.Now().UTC(), From: from, Parent: parent, Progress: newProgress(agent)}
 	if agent.Worktree && agent.Branches == "own" {
 		dir, base, err := addOwnWorktree(root, job.ID)
 		if err != nil {
@@ -104,7 +143,7 @@ func (m *Manager) run(root string, job Job, d config.Department, agent config.Ag
 	if job.Worktree != "" {
 		dir = job.Worktree
 	}
-	l := &live{root: root, id: job.ID, department: d, agent: agent, names: names, token: gate.NewToken(), dir: dir,
+	l := &live{root: root, id: job.ID, department: d, agent: agent, names: names, token: gate.NewToken(), dir: dir, choice: m.choice(job, agent),
 		waits: map[int]chan string{}, once: map[string]bool{}, calls: map[string]call{}}
 	// Only the MCP servers the agent's rules mention: every server is a process, and most agents use one or two.
 	used := map[string]mcpconf.Server{}
@@ -141,7 +180,7 @@ func (m *Manager) run(root string, job Job, d config.Department, agent config.Ag
 		m.Gate.Revoke(l.token)
 		return m.fail(root, job.ID, err.Error())
 	}
-	sess, err := startSession(dir, args(job, d, agent, configPath, dir), log, func(line []byte) { m.line(l, line) }, func(err error) {
+	sess, err := startSession(dir, args(job, d, agent, l.choice, configPath, dir), log, func(line []byte) { m.line(l, line) }, func(err error) {
 		_ = log.Close()
 		m.exited(l, err)
 	})
@@ -208,7 +247,13 @@ func (m *Manager) deliver(root, id string, entry Entry, text string) error {
 		return errors.New("This job is finished")
 	}
 	m.say(root, id, entry)
-	if l := m.liveJob(id); l != nil {
+	l := m.liveJob(id)
+	// A new model or effort needs a new process. The conversation carries over, and a turn in flight is left to finish.
+	if l != nil && l.idle() && l.choice != m.choice(job, l.agent) {
+		m.stop(l)
+		l = nil
+	}
+	if l != nil {
 		_, _ = m.update(root, id, func(j *Job) {
 			if j.Reason != ForPermission {
 				j.State, j.Reason, j.Doing = Working, "", "Thinking"
