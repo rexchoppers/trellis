@@ -202,6 +202,16 @@ func (m *Manager) run(root string, job Job, d config.Department, agent config.Ag
 		_ = log.Close()
 		m.Gate.Revoke(l.token)
 		if errors.Is(err, os.ErrNotExist) || strings.Contains(err.Error(), "executable file not found") {
+			if job.Started {
+				reason := fmt.Sprintf("%s isn't installed or isn't on your PATH. Install it and run %s once to log in. Send a message to pick the job back up.", engine, name)
+				if _, err := m.update(root, job.ID, func(j *Job) {
+					j.State, j.Reason, j.Doing = NeedsYou, ForStopped, ""
+				}); err != nil {
+					return err
+				}
+				m.note(root, job.ID, reason)
+				return errors.New(reason)
+			}
 			return m.fail(root, job.ID, fmt.Sprintf("%s isn't installed or isn't on your PATH. Install it, run %s once to log in, then start the job again.", engine, name))
 		}
 		return m.fail(root, job.ID, err.Error())
