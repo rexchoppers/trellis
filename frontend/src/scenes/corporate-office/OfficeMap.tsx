@@ -9,7 +9,8 @@ import { fireAlarm } from './alarm';
 import { installRoomLight } from './lighting';
 import { cameraRig, typing, type View } from './camera';
 import { festiveSky } from './christmas';
-import { christmas } from './season';
+import { fireworksSky } from './new-year';
+import { christmas, newYear } from './season';
 import { reducedMotion } from './figure';
 import { buildFloor, fitSun, type Floor } from './floor';
 import { npcCrowd } from './npcs';
@@ -78,7 +79,7 @@ export default function OfficeMap({ departments, jobs: list = [], view, name = '
     const canvas = renderer.domElement;
 
     const world = buildWorld();
-    const sky = christmas() ? festiveSky(world.scene) : null;
+    const sky = newYear() ? fireworksSky(world.scene) : christmas() ? festiveSky(world.scene) : null;
     // Gives metal, glass and polished floors something to reflect.
     const pmrem = new THREE.PMREMGenerator(renderer);
     const environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;

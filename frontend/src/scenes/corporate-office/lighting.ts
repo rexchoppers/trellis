@@ -27,6 +27,12 @@ const uniforms = {
   // The floor's glass edges, and whether there is a floor to light at all (w).
   uFloor: { value: new THREE.Vector4() },
   uFloorOn: { value: 0 },
+  // How much of the day's light is left outdoors and at the windows: 1 by day, low at night.
+  uDaylight: { value: 1 },
+};
+
+export const setDaylight = (level: number) => {
+  uniforms.uDaylight.value = level;
 };
 
 const VERTEX = /* glsl */ `
@@ -44,10 +50,11 @@ uniform vec2 uRoomState[ ${ROOMS} ];
 uniform int uRoomCount;
 uniform vec4 uFloor;
 uniform float uFloorOn;
+uniform float uDaylight;
 varying vec3 vRoomPos;
 float roomLight() {
   vec3 p = vRoomPos;
-  if ( uFloorOn < 0.5 || p.y < -0.05 || p.y > ${STOREY + 0.05} || p.x < uFloor.x || p.x > uFloor.z || p.z < uFloor.y || p.z > uFloor.w ) return 1.0;
+  if ( uFloorOn < 0.5 || p.y < -0.05 || p.y > ${STOREY + 0.05} || p.x < uFloor.x || p.x > uFloor.z || p.z < uFloor.y || p.z > uFloor.w ) return uDaylight;
   int own = -1;
   for ( int i = 0; i < ${ROOMS}; i ++ ) {
     if ( i >= uRoomCount ) break;
@@ -74,7 +81,7 @@ float roomLight() {
     if ( own != uRoomCount - 1 && uRoomState[ uRoomCount - 1 ].x > 0.5 ) lit = max( lit, 1.0 - smoothstep( 0.0, ${SPILL.toFixed(1)}, inside ) );
   }
   float edge = min( min( p.x - uFloor.x, uFloor.z - p.x ), min( p.z - uFloor.y, uFloor.w - p.z ) );
-  float day = state.y > 0.5 ? 0.0 : mix( ${DAY_EDGE.toFixed(2)}, ${DAY_DEEP.toFixed(2)}, smoothstep( 0.0, ${DAY_REACH.toFixed(1)}, edge ) );
+  float day = state.y > 0.5 ? 0.0 : uDaylight * mix( ${DAY_EDGE.toFixed(2)}, ${DAY_DEEP.toFixed(2)}, smoothstep( 0.0, ${DAY_REACH.toFixed(1)}, edge ) );
   return max( max( day, lit * ${LIT.toFixed(2)} ), ${DARK.toFixed(2)} );
 }
 `;

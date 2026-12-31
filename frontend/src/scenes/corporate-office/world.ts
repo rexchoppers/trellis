@@ -3,9 +3,13 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { disposeGeometry, glassWalls, materials, shadows, slabIn, type Obstacle } from './build';
 import { figureBody, seatFigure } from './figure';
 import { placeKit } from './kit';
+import { NIGHT_SKY } from './new-year';
 import { DESK_Z, OFFICE } from './plan';
+import { newYear } from './season';
 
-export const SKY = '#9cc8ec';
+const night = newYear();
+
+export const SKY = night ? NIGHT_SKY : '#9cc8ec';
 
 export const SEAT = { x: 0, z: DESK_Z + 1.18, yaw: Math.PI, pitch: -0.12 };
 
@@ -20,12 +24,13 @@ type World = {
 export function buildWorld(): World {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(SKY);
-  scene.fog = new THREE.Fog(0xc9dff0, 80, 320);
+  scene.fog = new THREE.Fog(night ? NIGHT_SKY : 0xc9dff0, 80, 320);
   const m = materials();
   const glass: THREE.Mesh[] = [];
 
   scene.add(new THREE.HemisphereLight(0xe6f2ff, 0x8a7f70, 1.8));
-  const sun = new THREE.DirectionalLight(0xfff1d6, 2.6);
+  // By night the same light is the moon.
+  const sun = night ? new THREE.DirectionalLight(0x9db4ff, 0.35) : new THREE.DirectionalLight(0xfff1d6, 2.6);
   sun.position.set(40, 60, 25);
   sun.castShadow = true;
   sun.shadow.mapSize.set(2048, 2048);

@@ -341,7 +341,7 @@ const NEAR = 36;
 const FAR = { reach: 130, low: -50, span: 90 };
 const RING = 85;
 
-function flakeTexture() {
+export function flakeTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = canvas.height = 32;
   const ctx = canvas.getContext('2d') as CanvasRenderingContext2D;
