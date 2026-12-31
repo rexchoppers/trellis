@@ -31,6 +31,13 @@ export function ChooseModel(path: string, id: string, choice: config$0.ModelChoi
     return $Call.ByID(1937698117, path, id, choice);
 }
 
+/**
+ * An empty path gives your own Claude Code settings, with no project over them.
+ */
+export function ClaudeDefaults(path: string): $CancellablePromise<config$0.ModelChoice> {
+    return $Call.ByID(1247024721, path);
+}
+
 export function Defaults(): $CancellablePromise<config$0.ModelChoice> {
     return $Call.ByID(2191024687);
 }

@@ -24,11 +24,11 @@ func (m *Manager) Start(root, department, agentKey, task string, choice config.M
 	return m.start(root, department, agentKey, task, choice, nil, nil, nil)
 }
 
-// The job's own choice wins, then the agent file, then your defaults.
-func (m *Manager) choice(job Job, agent config.Agent) config.ModelChoice {
+// The job's own choice wins, then the agent file, then the project's defaults, yours, and Claude Code's settings.
+func (m *Manager) choice(root string, job Job, agent config.Agent) config.ModelChoice {
 	var defaults config.ModelChoice
 	if m.Defaults != nil {
-		defaults = m.Defaults()
+		defaults = m.Defaults(root)
 	}
 	return config.ModelChoice{Model: cmp.Or(job.Model, agent.Model, defaults.Model), Effort: cmp.Or(job.Effort, agent.Effort, defaults.Effort)}
 }
@@ -143,7 +143,7 @@ func (m *Manager) run(root string, job Job, d config.Department, agent config.Ag
 	if job.Worktree != "" {
 		dir = job.Worktree
 	}
-	l := &live{root: root, id: job.ID, department: d, agent: agent, names: names, token: gate.NewToken(), dir: dir, choice: m.choice(job, agent),
+	l := &live{root: root, id: job.ID, department: d, agent: agent, names: names, token: gate.NewToken(), dir: dir, choice: m.choice(root, job, agent),
 		waits: map[int]chan string{}, once: map[string]bool{}, calls: map[string]call{}}
 	// Only the MCP servers the agent's rules mention: every server is a process, and most agents use one or two.
 	used := map[string]mcpconf.Server{}
@@ -249,7 +249,7 @@ func (m *Manager) deliver(root, id string, entry Entry, text string) error {
 	m.say(root, id, entry)
 	l := m.liveJob(id)
 	// A new model or effort needs a new process. The conversation carries over, and a turn in flight is left to finish.
-	if l != nil && l.idle() && l.choice != m.choice(job, l.agent) {
+	if l != nil && l.idle() && l.choice != m.choice(root, job, l.agent) {
 		m.stop(l)
 		l = nil
 	}

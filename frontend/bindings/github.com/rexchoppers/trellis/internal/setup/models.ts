@@ -15,5 +15,10 @@ export interface ProjectStatus {
     "name": string;
     "places": config$0.Place[] | null;
     "npcs": config$0.NPC[] | null;
+
+    /**
+     * The model and effort trellis.yaml names for the whole project.
+     */
+    "defaults": config$0.ModelChoice;
     "missing": boolean;
 }

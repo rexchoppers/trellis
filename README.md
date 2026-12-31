@@ -50,7 +50,7 @@ Agents live in your project under `.trellis/`:
 
 ```
 .trellis/
-  trellis.yaml                          name, and the MCP servers agents may use
+  trellis.yaml                          name, default model and effort, and the MCP servers agents may use
   departments/
     qa/
       department.yaml                   name, colour, order
@@ -103,8 +103,27 @@ You are **Quinn**, the QA agent. Read the PR against its ticket and list what is
 | `listens` | Events that start a job, with optional `when` filters on the event's data |
 | `delegates` | Agents this one may start jobs for, like a project manager handing out tickets |
 | `every` | Wake on a timer (for example `10m`) and check again |
-| `model`, `effort` | Claude model and effort (`low`, `medium`, `high`, `xhigh`, `max`) for this agent. You can pick others for one job when you start it or from its conversation, and set your own defaults in the project menu |
+| `model`, `effort` | Claude model and effort (`low`, `medium`, `high`, `xhigh`, `max`) for this agent. See [Model and effort](#model-and-effort) |
 | `instructions` | Use another file's body as the prompt, for example an existing `.claude/agents` file |
+
+### Model and effort
+
+Every job runs on a model at an effort level. Trellis takes the first of these that names one:
+
+1. Your pick for the job, in the box that starts it or at the top of its conversation. A change there takes hold from your next message.
+2. The agent file: `model` and `effort`.
+3. The project: `model` and `effort` in `.trellis/trellis.yaml`.
+4. Your defaults, at the bottom of the project menu.
+5. Claude Code's settings: `model` and `effortLevel` in the project's `.claude/settings.local.json`, then `.claude/settings.json`, then your own `~/.claude/settings.json`.
+
+A select that reads `Default (Opus)` is showing what the job would get from further down this list.
+
+```yaml
+# .trellis/trellis.yaml
+name: my-project
+model: sonnet
+effort: high
+```
 
 ## Build from source
 

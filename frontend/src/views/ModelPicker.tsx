@@ -20,10 +20,10 @@ const EFFORTS: Options = [
 
 export const NO_CHOICE: config.ModelChoice = { model: '', effort: '' };
 
-// What a job runs with when it names nothing itself: the agent file, then your defaults.
-export const inheritedChoice = (agent: config.Agent | undefined, defaults: config.ModelChoice): config.ModelChoice => ({
-  model: agent?.model || defaults.model,
-  effort: agent?.effort || defaults.effort,
+// What is used where the first names nothing. The order: agent file, project, your defaults, Claude Code's settings.
+export const inheritedChoice = (first: config.ModelChoice | undefined, then: config.ModelChoice): config.ModelChoice => ({
+  model: first?.model || then.model,
+  effort: first?.effort || then.effort,
 });
 
 // An agent file may name a full model id, which is shown as written.

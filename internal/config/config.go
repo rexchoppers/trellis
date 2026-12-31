@@ -2,6 +2,8 @@ package config
 
 import (
 	"bytes"
+	"cmp"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -28,6 +30,32 @@ type ModelChoice struct {
 
 var Efforts = []string{"low", "medium", "high", "xhigh", "max"}
 
+// What Claude Code is set to use, the project's settings over your own, as it reads them itself. Jobs run without
+// those files, so Trellis passes the two values on. An empty root reads your own settings only.
+func ClaudeDefaults(home, root string) ModelChoice {
+	files := []string{filepath.Join(cmp.Or(os.Getenv("CLAUDE_CONFIG_DIR"), filepath.Join(home, ".claude")), "settings.json")}
+	if root != "" {
+		files = append([]string{filepath.Join(root, ".claude", "settings.local.json"), filepath.Join(root, ".claude", "settings.json")}, files...)
+	}
+	var choice ModelChoice
+	for _, file := range files {
+		raw, err := os.ReadFile(file)
+		if err != nil {
+			continue
+		}
+		var settings struct {
+			Model  string `json:"model"`
+			Effort string `json:"effortLevel"`
+		}
+		_ = json.Unmarshal(raw, &settings)
+		if !slices.Contains(Efforts, settings.Effort) {
+			settings.Effort = ""
+		}
+		choice.Model, choice.Effort = cmp.Or(choice.Model, settings.Model), cmp.Or(choice.Effort, settings.Effort)
+	}
+	return choice
+}
+
 func (c ModelChoice) Clean() (ModelChoice, error) {
 	c.Model, c.Effort = strings.TrimSpace(c.Model), strings.TrimSpace(c.Effort)
 	if c.Effort != "" && !slices.Contains(Efforts, c.Effort) {
@@ -40,6 +68,16 @@ type Project struct {
 	Name string `yaml:"name"`
 	// Nickname to server name, so agent files read the same in every project.
 	MCP map[string]string `yaml:"mcp,omitempty"`
+	// The project's default model and effort, for agents that name none.
+	Model  string `yaml:"model,omitempty"`
+	Effort string `yaml:"effort,omitempty"`
+}
+
+func (p Project) Defaults() ModelChoice {
+	if !slices.Contains(Efforts, p.Effort) {
+		p.Effort = ""
+	}
+	return ModelChoice{Model: strings.TrimSpace(p.Model), Effort: p.Effort}
 }
 
 type Department struct {

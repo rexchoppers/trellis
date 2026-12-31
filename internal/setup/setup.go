@@ -16,11 +16,13 @@ type Service struct {
 }
 
 type ProjectStatus struct {
-	Path    string         `json:"path"`
-	Name    string         `json:"name"`
-	Places  []config.Place `json:"places"`
-	NPCs    []config.NPC   `json:"npcs"`
-	Missing bool           `json:"missing"`
+	Path   string         `json:"path"`
+	Name   string         `json:"name"`
+	Places []config.Place `json:"places"`
+	NPCs   []config.NPC   `json:"npcs"`
+	// The model and effort trellis.yaml names for the whole project.
+	Defaults config.ModelChoice `json:"defaults"`
+	Missing  bool               `json:"missing"`
 }
 
 func ProjectRoot(path string) (string, error) { return folder(path) }
@@ -118,7 +120,7 @@ func projectStatus(root string) (ProjectStatus, error) {
 	if err != nil {
 		return ProjectStatus{}, err
 	}
-	return ProjectStatus{Path: root, Name: project.Name, Places: places, NPCs: npcs}, nil
+	return ProjectStatus{Path: root, Name: project.Name, Places: places, NPCs: npcs, Defaults: project.Defaults()}, nil
 }
 
 func folder(path string) (string, error) {

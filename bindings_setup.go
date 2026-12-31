@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
@@ -28,6 +29,16 @@ func (a *App) Projects() ([]setup.ProjectStatus, error) {
 
 func (a *App) Defaults() (config.ModelChoice, error) {
 	return a.setup.Defaults()
+}
+
+// An empty path gives your own Claude Code settings, with no project over them.
+func (a *App) ClaudeDefaults(path string) config.ModelChoice {
+	home, _ := os.UserHomeDir()
+	root := ""
+	if path != "" {
+		root, _ = setup.ProjectRoot(path)
+	}
+	return config.ClaudeDefaults(home, root)
 }
 
 func (a *App) SaveDefaults(choice config.ModelChoice) error {

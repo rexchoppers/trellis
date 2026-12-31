@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os"
@@ -36,9 +37,12 @@ func (a *App) ServiceStartup(context.Context, application.ServiceOptions) error 
 	home, _ := os.UserHomeDir()
 	a.jobs = &jobs.Manager{Gate: a.gate, Home: home, Changed: func(root, id string) {
 		application.Get().Event.Emit("job", JobChanged{Path: root, ID: id})
-	}, Defaults: func() config.ModelChoice {
-		defaults, _ := a.setup.Defaults()
-		return defaults
+	}, Defaults: func(root string) config.ModelChoice {
+		loaded, _, _ := config.LoadProject(root)
+		project := loaded.Defaults()
+		yours, _ := a.setup.Defaults()
+		claude := config.ClaudeDefaults(home, root)
+		return config.ModelChoice{Model: cmp.Or(project.Model, yours.Model, claude.Model), Effort: cmp.Or(project.Effort, yours.Effort, claude.Effort)}
 	}}
 	return nil
 }

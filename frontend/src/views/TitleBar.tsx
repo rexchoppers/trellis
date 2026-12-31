@@ -32,12 +32,14 @@ export function ProjectSwitcher({
   place,
   onSelect,
   defaults,
+  claude,
   onDefaults,
 }: {
   projects: setup.ProjectStatus[];
   place?: Place;
   onSelect: (place: Place) => void;
   defaults: config.ModelChoice;
+  claude: config.ModelChoice;
   onDefaults: (defaults: config.ModelChoice) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -83,7 +85,7 @@ export function ProjectSwitcher({
           </button>
           <div className="grid gap-1.5 border-t px-4 py-3">
             <span className="sign text-[10px] text-muted-foreground">Your defaults</span>
-            <ModelPicker id="defaults" value={defaults} onChange={onDefaults} />
+            <ModelPicker id="defaults" value={defaults} inherited={claude} onChange={onDefaults} />
           </div>
         </div>
       )}

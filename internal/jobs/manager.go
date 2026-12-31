@@ -17,8 +17,8 @@ type Manager struct {
 	Gate    *gate.Server
 	Home    string
 	Changed func(root, id string)
-	// Your default model and effort, read fresh for every session.
-	Defaults func() config.ModelChoice
+	// The default model and effort for a project, read fresh for every session.
+	Defaults func(root string) config.ModelChoice
 
 	mu        sync.Mutex
 	live      map[string]*live

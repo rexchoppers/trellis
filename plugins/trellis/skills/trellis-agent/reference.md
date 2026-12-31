@@ -4,7 +4,7 @@
 
 ```
 .trellis/
-  trellis.yaml                         name; mcp: nickname -> MCP server name from the user's Claude Code config
+  trellis.yaml                         name; model and effort: defaults for agents that name none; mcp: nickname -> MCP server name from the user's Claude Code config
   departments/<team>/department.yaml   name, colour ('#rrggbb'), order
   departments/<team>/agents/<agent>.md one agent; the file name is its key
   places/<place>.yaml                  name, kind (kitchen), order
